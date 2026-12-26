@@ -1472,6 +1472,7 @@ class Apex(QMainWindow):
         self.prev_sig = None
         self.applied_sig = None
         self.stable_count = 0
+        self.premove_pending = False
         self.mirror_was_active = False
         self.mirror_ui_state = None
         self.analysis_seq = 0
@@ -2610,9 +2611,22 @@ class Apex(QMainWindow):
         prev = self.current_board
         board, kind, moves = tracking.track(prev, rows, conf)
         if kind == "same":
+            if self.premove_pending:
+                self.premove_pending = False
+                self._set_board_pill("Board: tracking", "ok")
+                self.set_status("Premove cancelled — position unchanged.")
             if self.last_result is None and self.chk_auto.isChecked():
                 self.request_analysis()
             return
+        if kind == "premove":
+            self.premove_pending = True
+            self.set_status("Premove detected — waiting for opponent's move.")
+            self._set_board_pill("Board: premove", "warn")
+            dlog("premove ignored")
+            if self.last_result is None and self.chk_auto.isChecked():
+                self.request_analysis()
+            return
+        self.premove_pending = False
         self.current_board = board
         if kind == "move" and moves and prev is not None:
             hist = list(self.history_fens)

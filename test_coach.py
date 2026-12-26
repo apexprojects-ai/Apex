@@ -32,6 +32,34 @@ def _rows(board):
     return [flat[i * 8:(i + 1) * 8] for i in range(8)]
 
 
+def test_premove_tracking():
+    start = chess.Board()
+    conf = [[0.9] * 8 for _ in range(8)]
+
+    preview = start.copy()
+    preview.turn = chess.BLACK
+    preview.push_uci("e7e5")
+    board, kind, _ = tracking.track(start, _rows(preview), conf)
+    assert kind == "premove"
+    assert board.fen() == start.fen()
+
+    final = start.copy()
+    final.push_san("e4")
+    final.push_san("e5")
+    board, kind, moves = tracking.track(start, _rows(final), conf)
+    assert kind == "move"
+    assert board.fen() == final.fen()
+    assert [m.uci() for m in moves] == ["e2e4", "e7e5"]
+
+    race = chess.Board("8/8/8/8/4P3/8/8/4K2k b - - 0 1")
+    raced = race.copy()
+    raced.remove_piece_at(chess.E4)
+    raced.set_piece_at(chess.D5, chess.Piece(chess.PAWN, chess.WHITE))
+    board, kind, _ = tracking.track(race, _rows(raced), conf)
+    assert kind == "premove"
+    assert board.fen() == race.fen()
+
+
 def test_tracking():
     prev = chess.Board("r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1")
     rows = _rows(prev)
@@ -129,6 +157,7 @@ def test_analyzers():
 if __name__ == "__main__":
     test_helpers()
     test_tracking()
+    test_premove_tracking()
     test_maia3()
     test_analyzers()
     print("RESULT: PASS")

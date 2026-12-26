@@ -91,6 +91,41 @@ def _search(prev_board, rec_flat, rec_conf, depth):
     return best
 
 
+def _looks_like_premove(prev_board, rec_flat):
+    """True when the grid shows one piece relocated by the side not to move."""
+    prev = board_labels(prev_board)
+    diffs = [i for i in range(64) if prev[i] != rec_flat[i]]
+    if len(diffs) != 2:
+        return False
+    premover = not prev_board.turn
+    for origin, dest in (diffs, diffs[::-1]):
+        if prev[origin] == "." or rec_flat[origin] != ".":
+            continue
+        moved = prev[origin]
+        if PIECE_COLOR.get(moved) != premover:
+            continue
+        landed = rec_flat[dest]
+        if landed == "." or PIECE_COLOR.get(landed) != premover:
+            continue
+        if landed == moved:
+            return True
+        if moved.upper() == "P" and landed.upper() in "QRBN":
+            return True
+    return False
+
+
+def _premove_match(prev_board, rec_flat, rec_conf, max_cost):
+    """Match a premove by the side not to move without changing the turn."""
+    probe = prev_board.copy()
+    probe.turn = not prev_board.turn
+    best = _search(probe, rec_flat, rec_conf, depth=1)
+    if best is not None and best[0][0] <= max_cost:
+        return best
+    if _looks_like_premove(prev_board, rec_flat):
+        return (0, 0.0), prev_board, []
+    return None
+
+
 def _infer_turn(prev_board, rec_flat):
     """Fallback: guess whose pieces moved by looking at changed squares."""
     prev = board_labels(prev_board)
@@ -109,10 +144,11 @@ def track(prev_board, rec_rows, rec_conf_rows, max_cost=4.0):
     """Update the tracked board from a recognized grid.
 
     Returns (board, kind, move) where kind is one of:
-      'new'   - no previous board
-      'same'  - position unchanged
-      'move'  - a legal move (or two) was matched
-      'guess' - could not match legally, built directly from recognition
+      'new'     - no previous board
+      'same'    - position unchanged
+      'move'    - a legal move (or two) was matched
+      'premove' - an out-of-turn premove is visible; keep the old board
+      'guess'   - could not match legally, built directly from recognition
     """
     rec_flat = flatten_rows(rec_rows)
     rc = conf_flat(rec_conf_rows)
@@ -139,6 +175,11 @@ def track(prev_board, rec_rows, rec_conf_rows, max_cost=4.0):
         if best2 is not None and (
                 best is None or best2[0][0] < best[0][0]):
             best = best2
+
+    premove = _premove_match(prev_board, rec_flat, rc, max_cost)
+    if premove is not None and (
+            best is None or premove[0] < best[0]):
+        return prev_board, "premove", premove[2]
 
     if best is not None and best[0][0] <= max_cost:
         _, nb, moves = best

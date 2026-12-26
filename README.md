@@ -36,7 +36,7 @@ human-like move ideas with Maia-3.
 | **Instant startup** | Animated loading screen, automatic UxPlay startup, stale UxPlay cleanup, and a locally scoped workspace with no sign-in required. |
 | **Live iPhone mirroring** | Bundled UxPlay 1.74 with fixes for timestamp drift, mirror socket cleanup, and RTP sync resets; automatic recovery after short connection drops. |
 | **Board vision** | Automatic board detection, orientation detection, starting-position calibration, and resilient move recognition. |
-| **Move tracking** | Legal move progression, guessed-move correction, move history, and manual FEN loading. |
+| **Move tracking** | Legal move progression, premove-aware handling, guessed-move correction, move history, and manual FEN loading. |
 | **Stockfish analysis** | Stockfish 19 WASM via Node.js with native Stockfish fallback; Turbo, Balanced, and Strong modes; quick reply plus deeper refinement. |
 | **Maia-3 coaching** | Optional human-like move suggestions with selectable Elo from 800 to 2400, move probabilities, and WDL statistics. |
 | **Visual coaching overlay** | Glowing gradient move arrows, swept arrowheads, SAN labels, board grid, detection highlight, and live evaluation bar. |
