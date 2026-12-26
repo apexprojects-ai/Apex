@@ -68,6 +68,40 @@ def board_to_rows(board):
     return rows
 
 
+def test_midgame():
+    rect = (120, 100, 640, 640)
+    fen = "r1bqkbnr/1ppp1ppp/p1n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+    board = chess.Board(fen)
+    assert board.is_valid()
+    rows_canonical = vision.board_rows_from_fen(fen)
+    assert vision.rows_to_fen_board(rows_canonical) == fen.split()[0]
+    img = render_board(board, rect)
+    det = vision.auto_detect_board(img)
+    assert det is not None
+    rec = vision.Recognizer()
+    rec.calibrate(img, det, flipped=False, board_rows=rows_canonical)
+    rows, _, _ = rec.recognize(img, det, flipped=False)
+    assert rows == board_to_rows(board)
+    for san in ("d4", "exd4"):
+        board.push_san(san)
+        img = render_board(board, det)
+        rows, _, _ = rec.recognize(img, det, flipped=False)
+        exp = board_to_rows(board)
+        mism = [(r, c, rows[r][c], exp[r][c])
+                for r in range(8) for c in range(8)
+                if rows[r][c] != exp[r][c]]
+        assert not mism, (san, mism[:5])
+    wrong = vision.Recognizer()
+    wrong_img = render_board(chess.Board(fen), det)
+    try:
+        wrong.calibrate(
+            wrong_img, det, flipped=True, board_rows=rows_canonical)
+        raise AssertionError("wrong orientation was accepted")
+    except RuntimeError:
+        pass
+    print("midgame calibration: PASS")
+
+
 def main():
     rect = (120, 100, 640, 640)
     start = chess.Board()
@@ -111,6 +145,7 @@ def main():
         if mism:
             ok = False
     print("RESULT:", "PASS" if ok else "FAIL")
+    test_midgame()
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 """Screen-reading chess board detection and piece recognition.
 
-Self-calibrating: at the starting position the app slices the board into 64
-squares (piece identity is known), builds templates for all 12 piece types,
-and later classifies each square against those templates. This adapts to
-whatever board/piece theme the phone app uses.
+Self-calibrating: at the starting position or from a supplied FEN board,
+the app slices the board into 64 squares, builds templates for all visible
+piece types, and later classifies each square against those templates. This
+adapts to whatever board/piece theme the phone app uses.
 """
 
 import json
@@ -86,6 +86,24 @@ def compress_row(row):
 
 def rows_to_fen_board(rows):
     return "/".join(compress_row(r) for r in rows)
+
+
+def board_rows_from_fen(fen):
+    """Parse the board placement field of a FEN into canonical rows."""
+    rows = []
+    for rank in fen.strip().split()[0].split("/"):
+        row = []
+        for ch in rank:
+            if ch.isdigit():
+                row.extend(["."] * int(ch))
+            else:
+                row.append(ch)
+        if len(row) != 8:
+            raise ValueError("Invalid FEN board placement")
+        rows.append(row)
+    if len(rows) != 8:
+        raise ValueError("Invalid FEN board placement")
+    return rows
 
 
 # --------------------------------------------------------------------------
@@ -361,7 +379,7 @@ class Recognizer:
         self._labels = labels
 
     # ---- calibration ----
-    def calibrate(self, img, rect, flipped=False):
+    def calibrate(self, img, rect, flipped=False, board_rows=None):
         h, w = img.shape[:2]
         rect = _rect_clamp(rect, w, h)
         if not (0.72 <= (rect[2] / float(rect[3])) <= 1.38):
@@ -369,7 +387,8 @@ class Recognizer:
         if checkerboard_score(img, rect) < 3.0:
             raise RuntimeError("That region doesn't look like a chessboard")
         cells = extract_cells(img, rect)
-        expected = start_vis(flipped)
+        expected = (start_vis(flipped) if board_rows is None
+                    else canonical_to_vis(board_rows, flipped))
         feats = {lbl: [] for lbl in PIECE_LABELS}
         occ_devs, occ_hps = [], []
         empty_devs, empty_hps = [], []
@@ -386,7 +405,9 @@ class Recognizer:
             occ_devs.append(dev)
             occ_hps.append(hp)
         if not occ_devs or not empty_devs:
-            raise RuntimeError("Start position not found on the board")
+            raise RuntimeError(
+                "Start position not found on the board" if board_rows is None
+                else "Loaded position not found on the board")
         templates = {
             lbl: np.asarray(v, dtype=np.float32)
             for lbl, v in feats.items() if v
@@ -397,15 +418,12 @@ class Recognizer:
         empty_hp_max = float(np.max(empty_hps))
         occ_hp_min = float(np.min(occ_hps))
 
-        # Every start square must hold a piece and every middle square must be
-        # empty. If pieces and empties overlap in appearance this is not the
-        # starting position (or not a chessboard at all).
         if (occ_dev_min < empty_dev_max * 2.0 + 1.0
                 or occ_hp_min < empty_hp_max * 1.5 + 0.3):
             raise RuntimeError(
-                "Board does not show the starting position")
+                "Board does not show the starting position" if board_rows is None
+                else "Board does not match the loaded FEN")
 
-        # Self-check: classify the occupied cells against the new templates.
         stack = np.ascontiguousarray(np.concatenate(
             [templates[lbl] for lbl in PIECE_LABELS if lbl in templates]))
         starts = []
@@ -432,7 +450,16 @@ class Recognizer:
                 mism += 1
         if mism > 3:
             raise RuntimeError(
-                "Board does not show the starting position")
+                "Board does not show the starting position" if board_rows is None
+                else "Board does not match the loaded FEN")
+
+        for lbl in PIECE_LABELS:
+            if lbl not in templates and lbl in self.templates:
+                old = np.asarray(self.templates[lbl], dtype=np.float32)
+                if old.size:
+                    if old.ndim == 1:
+                        old = old.reshape(1, -1)
+                    templates[lbl] = old
 
         def _threshold(empty, occ, floor):
             emax = float(np.max(empty))

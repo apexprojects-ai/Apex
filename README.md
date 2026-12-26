@@ -36,7 +36,7 @@ human-like move ideas with Maia-3.
 | **Instant startup** | Animated loading screen, automatic UxPlay startup, stale UxPlay cleanup, and a locally scoped workspace with no sign-in required. |
 | **Live iPhone mirroring** | Bundled UxPlay 1.74 with fixes for timestamp drift, mirror socket cleanup, and RTP sync resets; automatic recovery after short connection drops. |
 | **Board vision** | Automatic board detection, orientation detection, starting-position calibration, and resilient move recognition. |
-| **Move tracking** | Legal move progression, premove-aware handling, guessed-move correction, move history, and manual FEN loading. |
+| **Move tracking** | Legal move progression, premove-aware handling, guessed-move correction, mid-game calibration from FEN, move history, and manual FEN loading. |
 | **Multi-engine analysis** | Stockfish 19 WASM via Node.js and native Stockfish fallback, plus Fairy-Stockfish, Fruit, Glaurung, Toga II, and GNU Chess when installed; Turbo, Balanced, and Strong modes with quick reply plus deeper refinement. |
 | **Maia-3 coaching** | Optional human-like move suggestions with selectable Elo from 800 to 2400, move probabilities, and WDL statistics. |
 | **Visual coaching overlay** | Glowing gradient move arrows, swept arrowheads, SAN labels, board grid, detection highlight, and live evaluation bar. |
@@ -118,7 +118,10 @@ Download the latest release from
    - **Engine** — choose Stockfish 19 WASM, native Stockfish, or any detected extra UCI engine.
    - **Analysis** — Turbo, Balanced, or Strong.
    - **Human Elo** — target Maia-3 strength.
-   - **Position** — load a FEN, reset to the start position, or analyze manually.
+   - **Position** — load any FEN (including mid-game), reset to the start
+     position, or analyze manually. While the mirror is visible, **Load FEN**
+     also calibrates board recognition from that position so tracking and
+     automatic analysis continue from mid-game without replaying from move 1.
 
 ### Analysis modes
 
@@ -187,7 +190,10 @@ Apex/
   `/tmp/uxplay.log`, and try **Start AirPlay** to restart it.
 - **Board is not recognized:** keep the chessboard fully visible and unobscured
   in the mirror, then use **Auto-detect board**. For calibration, show the
-  starting position and press **Calibrate at start**.
+  starting position and press **Calibrate at start**. To join a game already in
+  progress, paste the current FEN into **Position** and click **Load FEN** while
+  the mirror shows that same position; Apex analyzes it and calibrates
+  recognition from the mid-game board.
 - **Stockfish 19 WASM is unavailable:** install Node.js or install native
   Stockfish; Apex falls back to `/usr/games/stockfish` or `/usr/bin/stockfish`.
 - **Extra engines are missing:** run `./install.sh` or install them with apt:

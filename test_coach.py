@@ -87,6 +87,18 @@ def test_tracking():
     assert kind == "new" and board.castling_xfen() == "KQkq"
 
 
+def test_midgame_tracking():
+    fen = "r1bqkbnr/1ppp1ppp/p1n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+    prev = chess.Board(fen)
+    nxt = prev.copy()
+    nxt.push_san("d4")
+    conf = [[0.9] * 8 for _ in range(8)]
+    board, kind, moves = tracking.track(prev, _rows(nxt), conf)
+    assert kind == "move"
+    assert board.fen() == nxt.fen()
+    assert [m.uci() for m in moves] == ["d2d4"]
+
+
 def test_maia3():
     try:
         import onnxruntime  # noqa: F401
@@ -179,6 +191,7 @@ if __name__ == "__main__":
     test_helpers()
     test_tracking()
     test_premove_tracking()
+    test_midgame_tracking()
     test_maia3()
     test_analyzers()
     print("RESULT: PASS")

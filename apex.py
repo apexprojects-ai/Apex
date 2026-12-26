@@ -1903,6 +1903,9 @@ class Apex(QMainWindow):
         prow.setSpacing(6)
         btn_load = QPushButton("Load FEN")
         btn_load.clicked.connect(self.on_load_fen)
+        btn_load.setToolTip(
+            "Load any position, including mid-game. If the mirror is visible, "
+            "Apex also calibrates recognition from that position.")
         prow.addWidget(btn_load)
         btn_reset = QPushButton("Start")
         btn_reset.clicked.connect(self.on_reset)
@@ -2414,6 +2417,51 @@ class Apex(QMainWindow):
                 if self.flipped else
                 "Calibrated! Orientation: white at bottom.")
 
+    def _calibrate_from_board(self, frame, board):
+        if self.board_rect is None:
+            return False
+        try:
+            board_rows = vision.board_rows_from_fen(board.fen())
+        except Exception as e:
+            self._last_calib_err = str(e)
+            return False
+        rect = self.board_rect
+        try:
+            refined, _ = vision.refine_rect(frame, rect)
+            if refined:
+                rect = refined
+        except Exception:
+            pass
+        last_err = None
+        for flipped in (self.flipped, not self.flipped):
+            try:
+                self.rec.calibrate(
+                    frame, rect, flipped=flipped, board_rows=board_rows)
+            except Exception as e:
+                last_err = e
+                continue
+            self.flipped = flipped
+            self.user_color = chess.BLACK if flipped else chess.WHITE
+            self.combo_color.blockSignals(True)
+            self.combo_color.setCurrentIndex(1 if flipped else 0)
+            self.combo_color.blockSignals(False)
+            self.rec.rect = rect
+            self.rec.flipped = flipped
+            self.calibrated = True
+            self.board_rect = rect
+            self.calib_size = frame.shape[:2]
+            self.preview.set_board_rect(rect, flipped)
+            self.rec.save(TEMPLATES_PATH)
+            self._save_cfg()
+            self.prev_sig = None
+            self.applied_sig = None
+            self.stable_count = 0
+            self._last_calib_err = None
+            dlog("midgame calibrated rect", rect, "flipped", flipped)
+            return True
+        self._last_calib_err = str(last_err) if last_err else None
+        return False
+
     def on_color_changed(self):
         self.user_color = (chess.WHITE if self.combo_color.currentIndex() == 0
                            else chess.BLACK)
@@ -2444,7 +2492,20 @@ class Apex(QMainWindow):
         self.history_fens = []
         self._reset_analysis_ui()
         self.update_turn_label()
-        self.set_status("Position loaded from FEN")
+        status = "Position loaded from FEN"
+        if self.last_frame is not None:
+            if self.board_rect is None:
+                rect = vision.auto_detect_board(self.last_frame)
+                if rect is not None:
+                    self.set_board_rect(rect)
+            if (self.board_rect is not None
+                    and self._calibrate_from_board(self.last_frame, board)):
+                status += " — mirror calibrated for this position"
+            elif self.board_rect is not None:
+                status += (" — mirror not calibrated; show this position in "
+                           "the mirror and press Load FEN again")
+            self.update_turn_label()
+        self.set_status(status)
         if self.chk_auto.isChecked():
             self.request_analysis()
         self._request_human()
