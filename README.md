@@ -1,5 +1,10 @@
 # Apex — iPhone Chess Coach
 
+![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![PyQt6](https://img.shields.io/badge/UI-PyQt6-41CD52)
+![Platform: Linux X11](https://img.shields.io/badge/platform-Linux%20X11-38bdf8)
+
 Apex turns an iPhone chess game mirrored to a Linux desktop into a live chess
 coach. It captures the mirrored board, recognizes the position, tracks moves,
 runs Stockfish analysis, draws polished move arrows over the board, and offers
@@ -15,26 +20,26 @@ human-like move ideas with Maia-3.
   <img src="docs/screenshots/loading.png" width="48%" alt="Apex loading screen">
 </p>
 
-## Features
+## Feature highlights
 
-- **Sign-in gate** — AirPlay/UxPlay does not start until the local login succeeds.
-- **Animated loading screen** — clean startup between sign-in and the workspace.
-- **Live iPhone mirroring** — bundled UxPlay 1.74 with reliability fixes for
-  timestamp handling, mirror socket cleanup, and RTP sync resets.
-- **Automatic board finder and calibration** — detects the chessboard in the
-  mirror and calibrates from the starting position; auto-detect and
-  auto-calibration are always active.
-- **Move tracking** — recognizes legal moves and supports manual FEN input.
-- **Stockfish 19** — bundled lightweight Stockfish 19 WASM (via Node.js), with
-  native Stockfish fallback. Turbo, Balanced, and Strong analysis modes.
-- **Refined move arrows** — gradient arrows with glow, outlines, highlights,
-  and SAN labels, drawn over the mirrored board.
-- **Maia-3 human-like move** — optional ONNX model with selectable Elo
-  (800–2400); downloaded on first use.
-- **Modern UI** — redesigned dark emerald theme, evaluation bar, turn card,
-  engine/board/mirror status pills, and responsive scrollable settings.
-- **Local and private** — no telemetry or cloud account. The only network use is
-  the optional first-time Maia-3 model download.
+| Area | What Apex does |
+| --- | --- |
+| **Secure startup** | Sign-in gate before AirPlay, animated loading screen, stale UxPlay cleanup, and a locally scoped workspace. |
+| **Live iPhone mirroring** | Bundled UxPlay 1.74 with fixes for timestamp drift, mirror socket cleanup, and RTP sync resets; automatic recovery after short connection drops. |
+| **Board vision** | Automatic board detection, orientation detection, starting-position calibration, and resilient move recognition. |
+| **Move tracking** | Legal move progression, guessed-move correction, move history, and manual FEN loading. |
+| **Stockfish analysis** | Stockfish 19 WASM via Node.js with native Stockfish fallback; Turbo, Balanced, and Strong modes; quick reply plus deeper refinement. |
+| **Maia-3 coaching** | Optional human-like move suggestions with selectable Elo from 800 to 2400, move probabilities, and WDL statistics. |
+| **Visual coaching overlay** | Glowing gradient move arrows, swept arrowheads, SAN labels, board grid, detection highlight, and live evaluation bar. |
+| **Modern interface** | Dark emerald theme, responsive card layout, turn indicator, engine/board/mirror status pills, and scrollable settings. |
+| **Local by design** | No telemetry or cloud account; local calibration and settings; network access only for the optional first-time Maia-3 model download. |
+
+### How it works
+
+1. **Unlock** — Apex verifies the local sign-in before constructing the main workspace or starting AirPlay.
+2. **Mirror** — UxPlay advertises as `Apex`, the iPhone mirrors to the Linux desktop, and Apex captures the window.
+3. **Recognize** — board detection finds the board rectangle, calibrates piece templates from the starting position, and tracks each legal move.
+4. **Coach** — Stockfish returns a fast move and then refines it; Apex updates the evaluation bar, move arrow, principal variation, and Maia-3 suggestion.
 
 ## Requirements
 
@@ -50,10 +55,10 @@ human-like move ideas with Maia-3.
 The included `install.sh` installs the Python packages, GStreamer/AirPlay runtime
 packages, Node.js, and desktop shortcuts on Debian/Ubuntu-based systems.
 
-## Install
+## Quick start
 
 ```bash
-git clone <your-repository-url> Apex
+git clone https://github.com/apexprojects-ai/Apex.git
 cd Apex
 chmod +x install.sh run.sh
 ./install.sh
@@ -65,8 +70,8 @@ Then launch Apex:
 ./run.sh
 ```
 
-`install.sh` also creates an **Apex** desktop entry, an application-menu entry,
-and `~/.local/bin/apex`.
+You can also run `apex` after installation. `install.sh` creates an **Apex**
+desktop entry, an application-menu entry, and `~/.local/bin/apex`.
 
 ### Sign in
 
@@ -117,6 +122,31 @@ AUTH_PASSWORD = "barokki"
 | Turbo | 0.16 s | 0.55 s |
 | Balanced | 0.25 s | 0.90 s |
 | Strong | 0.35 s | 1.50 s |
+
+## Project structure
+
+```text
+Apex/
+├── apex.py                     Main PyQt6 app: login, loading, UI, X11 capture, engine orchestration
+├── vision.py                   Board detection, recognition, calibration, template I/O
+├── tracking.py                 Legal move tracking and position recovery
+├── maia3.py                    Maia-3 ONNX inference, move vocabulary, model cache/download
+├── engines/
+│   ├── uxplay/uxplay           Bundled UxPlay 1.74 AirPlay mirror server
+│   └── sf19/                   Stockfish 19 WASM, bridge script, and wrapper assets
+├── patches/                    Local UxPlay source fixes
+├── third_party/                UxPlay corresponding source snapshot and third-party licenses
+├── docs/screenshots/           README screenshots
+├── templates.npz               Default piece recognition templates
+├── test_coach.py               Analyzer and coaching tests
+├── test_vision.py              Board vision and recognition tests
+├── install.sh                  Debian/Ubuntu/ChromeOS installer and desktop integration
+├── run.sh                      Launcher using the project venv
+├── requirements.txt            Python dependencies
+├── README.md                   Project documentation
+├── LICENSE                     GPL-3.0-or-later
+└── THIRD_PARTY_NOTICES.md      Third-party sources, patches, and licenses
+```
 
 ## Configuration and data
 
