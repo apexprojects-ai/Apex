@@ -1,0 +1,9 @@
+venv/
+venv-old/
+__pycache__/
+*.py[cod]
+config.json
+*.log
+*.part
+.DS_Store
+Apex-*.zip

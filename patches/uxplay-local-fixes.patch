@@ -1,0 +1,63 @@
+diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
+index a507fec..9485898 100644
+--- a/lib/raop_rtp.c
++++ b/lib/raop_rtp.c
+@@ -704,6 +704,9 @@ raop_rtp_start_audio(raop_rtp_t *raop_rtp,  unsigned short *control_rport, unsig
+ 
+     raop_rtp->ct = *ct;
+     raop_rtp->rtp_clock_rate = SECOND_IN_NSECS / *sr;
++    raop_rtp->rtp_sync = 0;
++    raop_rtp->client_ntp_sync = 0;
++    raop_rtp->initial_sync = false;
+ 
+     /* Initialize ports and sockets */
+     raop_rtp->control_lport = *control_lport;
+@@ -868,6 +871,9 @@ raop_rtp_stop(raop_rtp_t *raop_rtp)
+ 
+     /* Flush buffer into initial state */
+     raop_buffer_flush(raop_rtp->buffer, -1);
++    raop_rtp->rtp_sync = 0;
++    raop_rtp->client_ntp_sync = 0;
++    raop_rtp->initial_sync = false;
+ 
+     /* Mark thread as joined */
+     MUTEX_LOCK(raop_rtp->run_mutex);
+diff --git a/lib/raop_rtp_mirror.c b/lib/raop_rtp_mirror.c
+index 3abdda2..602cf3f 100644
+--- a/lib/raop_rtp_mirror.c
++++ b/lib/raop_rtp_mirror.c
+@@ -909,6 +909,10 @@ raop_rtp_mirror_thread(void *arg)
+     // Ensure running reflects the actual state
+     MUTEX_LOCK(raop_rtp_mirror->run_mutex);
+     raop_rtp_mirror->running = false;
++    if (raop_rtp_mirror->mirror_data_sock != -1) {
++        CLOSESOCKET(raop_rtp_mirror->mirror_data_sock);
++        raop_rtp_mirror->mirror_data_sock = -1;
++    }
+     MUTEX_UNLOCK(raop_rtp_mirror->run_mutex);
+     if (raop_rtp_mirror->callbacks.mirror_video_running) {
+         raop_rtp_mirror->callbacks.mirror_video_running(raop_rtp_mirror->callbacks.cls, false);
+@@ -920,7 +924,6 @@ raop_rtp_mirror_thread(void *arg)
+     }
+ 
+     if (unsupported_codec) {
+-        CLOSESOCKET(raop_rtp_mirror->mirror_data_sock);
+         raop_rtp_mirror_stop(raop_rtp_mirror);
+         raop_rtp_mirror->callbacks.video_reset(raop_rtp_mirror->callbacks.cls, RESET_TYPE_RTP_SHUTDOWN);
+     }
+diff --git a/uxplay.cpp b/uxplay.cpp
+index 86e84cc..1b696c0 100644
+--- a/uxplay.cpp
++++ b/uxplay.cpp
+@@ -2872,8 +2872,10 @@ extern "C" void video_process (void *cls, raop_ntp_t *ntp, video_decode_struct *
+         }
+         int count = 0;
+         uint64_t pts_mismatch = 0;
++        uint64_t ntp_time_remote_orig = data->ntp_time_remote;
+         do {
+-            data->ntp_time_remote = data->ntp_time_remote + remote_clock_offset;
++            /* apply the (possibly adjusted) offset to the original remote time on every pass */
++            data->ntp_time_remote = ntp_time_remote_orig + remote_clock_offset;
+             pts_mismatch = video_renderer_render_buffer(data->data, &(data->data_len), &(data->nal_count), &(data->ntp_time_remote));
+             if (pts_mismatch) {
+                 LOGI("adjust timestamps by %8.6f secs", (double) pts_mismatch / SECOND_IN_NSECS);
