@@ -21,8 +21,7 @@ runs Stockfish analysis, draws polished move arrows over the board, and offers
 human-like move ideas with Maia-3.
 
 <p align="center">
-  <img src="docs/screenshots/login.png" width="34%" alt="Apex sign-in screen">
-  <img src="docs/screenshots/main.png" width="62%" alt="Apex main workspace">
+  <img src="docs/screenshots/main.png" width="86%" alt="Apex main workspace">
 </p>
 
 <p align="center">
@@ -34,7 +33,7 @@ human-like move ideas with Maia-3.
 
 | Area | What Apex does |
 | --- | --- |
-| **Secure startup** | Sign-in gate before AirPlay, animated loading screen, stale UxPlay cleanup, and a locally scoped workspace. |
+| **Instant startup** | Animated loading screen, automatic UxPlay startup, stale UxPlay cleanup, and a locally scoped workspace with no sign-in required. |
 | **Live iPhone mirroring** | Bundled UxPlay 1.74 with fixes for timestamp drift, mirror socket cleanup, and RTP sync resets; automatic recovery after short connection drops. |
 | **Board vision** | Automatic board detection, orientation detection, starting-position calibration, and resilient move recognition. |
 | **Move tracking** | Legal move progression, guessed-move correction, move history, and manual FEN loading. |
@@ -46,7 +45,7 @@ human-like move ideas with Maia-3.
 
 ### How it works
 
-1. **Unlock** — Apex verifies the local sign-in before constructing the main workspace or starting AirPlay.
+1. **Launch** — Apex opens the loading screen and starts UxPlay/AirPlay automatically.
 2. **Mirror** — UxPlay advertises as `Apex`, the iPhone mirrors to the Linux desktop, and Apex captures the window.
 3. **Recognize** — board detection finds the board rectangle, calibrates piece templates from the starting position, and tracks each legal move.
 4. **Coach** — Stockfish returns a fast move and then refines it; Apex updates the evaluation bar, move arrow, principal variation, and Maia-3 suggestion.
@@ -83,36 +82,16 @@ Then launch Apex:
 You can also run `apex` after installation. `install.sh` creates an **Apex**
 desktop entry, an application-menu entry, and `~/.local/bin/apex`.
 
-### Sign in
-
-Default local credentials:
-
-- **Username:** `Apex`
-- **Password:** `barokki`
-
-AirPlay is locked until these credentials succeed. You can change them at the
-top of `apex.py`:
-
-```python
-AUTH_USER = "Apex"
-AUTH_PASSWORD = "barokki"
-```
-
-> The login is a local startup gate hard-coded in the client, not disk or
-> network encryption. Change the constants before publishing a public fork if
-> you want a different gate.
-
 ## Usage
 
-1. Start Apex and sign in.
-2. Wait for the short loading screen to finish. UxPlay/AirPlay starts only
-   after sign-in.
-3. On the iPhone open **Control Center → Screen Mirroring → Apex**.
-4. Show a chess game in the mirror. Apex detects the board and calibrates
+1. Start Apex and wait for the short loading screen to finish. UxPlay/AirPlay
+   starts automatically.
+2. On the iPhone open **Control Center → Screen Mirroring → Apex**.
+3. Show a chess game in the mirror. Apex detects the board and calibrates
    automatically; keep the starting position visible for instant calibration.
-5. Play. Apex recognizes each move, runs the selected engine, updates the
+4. Play. Apex recognizes each move, runs the selected engine, updates the
    evaluation bar, and draws the recommended move arrow.
-6. Optional controls:
+5. Optional controls:
    - **Start AirPlay** — start or restart the bundled UxPlay mirror service.
    - **Auto-detect board** — redetect the board rectangle in the current mirror.
    - **Calibrate at start** — calibrate from the visible starting position.
@@ -137,7 +116,7 @@ AUTH_PASSWORD = "barokki"
 
 ```text
 Apex/
-├── apex.py                     Main PyQt6 app: login, loading, UI, X11 capture, engine orchestration
+├── apex.py                     Main PyQt6 app: loading, UI, X11 capture, engine orchestration
 ├── vision.py                   Board detection, recognition, calibration, template I/O
 ├── tracking.py                 Legal move tracking and position recovery
 ├── maia3.py                    Maia-3 ONNX inference, move vocabulary, model cache/download
@@ -167,7 +146,7 @@ Apex/
 - UxPlay logs to `/tmp/uxplay.log`.
 - The bundled UxPlay binary lives at `engines/uxplay/uxplay`. Apex prefers it
   over any system `uxplay`.
-- Apex stops stale UxPlay instances before showing the login screen and keeps
+- Apex stops stale UxPlay instances before showing the loading screen and keeps
   its own UxPlay child tied to the app lifetime.
 
 ## Testing

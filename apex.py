@@ -2,7 +2,6 @@
 """Apex — reads a mirrored iPhone screen and coaches chess with Stockfish."""
 
 import json
-import hmac
 import math
 import os
 import queue
@@ -36,18 +35,26 @@ import vision
 import maia3
 
 APP_NAME = "Apex"
-AUTH_USER = "Apex"
-AUTH_PASSWORD = "barokki"
 HERE = os.path.dirname(os.path.abspath(__file__))
-CONFIG_PATH = os.path.join(HERE, "config.json")
-TEMPLATES_PATH = os.path.join(HERE, "templates.npz")
-ICON_PATH = os.path.join(HERE, "apex.png")
+RESOURCE_HERE = getattr(sys, "_MEIPASS", HERE)
+PACKAGED = bool(getattr(sys, "frozen", False)
+                or os.environ.get("APEX_PACKAGED"))
+if PACKAGED:
+    _data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "share")
+    DATA_DIR = os.environ.get("APEX_DATA_DIR") or os.path.join(
+        _data_home, "apex")
+else:
+    DATA_DIR = HERE
+CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
+TEMPLATES_PATH = os.path.join(DATA_DIR, "templates.npz")
+ICON_PATH = os.path.join(RESOURCE_HERE, "apex.png")
 STOCKFISH_PATHS = ["/usr/games/stockfish", "/usr/bin/stockfish"]
-SF19_DIR = os.path.join(HERE, "engines", "sf19")
+SF19_DIR = os.path.join(RESOURCE_HERE, "engines", "sf19")
 SF19_JS = os.path.join(SF19_DIR, "stockfish-19-lite-single.js")
 SF19_WASM = os.path.join(SF19_DIR, "stockfish-19-lite-single.wasm")
 SF19_BRIDGE = os.path.join(SF19_DIR, "sf19_uci_bridge.js")
-UXPLAY_DIR = os.path.join(HERE, "engines", "uxplay")
+UXPLAY_DIR = os.path.join(RESOURCE_HERE, "engines", "uxplay")
 UXPLAY_PATH = os.path.join(UXPLAY_DIR, "uxplay")
 UXPLAY_LOG = "/tmp/uxplay.log"
 HUMAN_ELOS = ["800", "1000", "1200", "1400", "1600", "1800", "2000", "2200", "2400"]
@@ -75,9 +82,15 @@ PILL_STYLES = {
 DEBUG = os.environ.get("APEX_DEBUG", "") not in ("", "0", "false", "False")
 
 
-def verify_credentials(username, password):
-    return (hmac.compare_digest(username, AUTH_USER)
-            and hmac.compare_digest(password, AUTH_PASSWORD))
+def _prepare_data_dir():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    if PACKAGED and not os.path.exists(TEMPLATES_PATH):
+        src = os.path.join(RESOURCE_HERE, "templates.npz")
+        if os.path.exists(src):
+            shutil.copyfile(src, TEMPLATES_PATH)
+
+
+_prepare_data_dir()
 
 
 def dlog(*parts):
@@ -278,89 +291,6 @@ QScrollBar::handle:vertical {
 }
 QScrollBar::handle:vertical:hover { background: #3a5872; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-QWidget#loginRoot {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #050a0f, stop:0.5 #0a131b, stop:1 #071713);
-}
-QFrame#loginCard {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-        stop:0 #111f2b, stop:1 #0b151e);
-    border: 1px solid #223849;
-    border-radius: 20px;
-}
-QLabel#loginLogo {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #145c3b, stop:1 #0c332b);
-    color: #7af0b8;
-    border: 1px solid #2d9b6b;
-    border-radius: 20px;
-    font-size: 42px;
-    font-weight: 800;
-}
-QLabel#loginBrand {
-    color: #f2fbf7;
-    font-size: 34px;
-    font-weight: 900;
-}
-QLabel#loginTagline {
-    color: #7591a4;
-    font-size: 12px;
-    font-weight: 600;
-}
-QLabel#loginHeading {
-    color: #f2fbf7;
-    font-size: 22px;
-    font-weight: 800;
-}
-QLabel#loginDesc {
-    color: #849eb2;
-    font-size: 12px;
-}
-QLabel#fieldLabel {
-    color: #6f8ea4;
-    font-size: 10px;
-    font-weight: 800;
-}
-QLineEdit#loginInput {
-    background: #071119;
-    border: 1px solid #22394a;
-    border-radius: 10px;
-    padding: 11px 13px;
-    color: #eef7fd;
-    font-size: 13px;
-}
-QLineEdit#loginInput:hover { border-color: #35566e; }
-QLineEdit#loginInput:focus { border-color: #34d399; background: #091720; }
-QPushButton#loginButton {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #15803d, stop:1 #0d9488);
-    border: 1px solid #34d399;
-    border-radius: 10px;
-    color: #f3fff9;
-    font-size: 13px;
-    font-weight: 800;
-    padding: 12px 16px;
-}
-QPushButton#loginButton:hover {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #1a9a4a, stop:1 #10aaa0);
-    border-color: #6ee7b7;
-}
-QPushButton#loginButton:pressed { background: #0f6b3d; }
-QLabel#loginError {
-    color: #fca5a5;
-    font-size: 12px;
-    font-weight: 600;
-}
-QLabel#loginMeta {
-    color: #547084;
-    font-size: 10px;
-    font-weight: 700;
-}
-QLabel#loginFooter {
-    color: #4e677a;
-    font-size: 11px;
-}
 """
 
 
@@ -1346,141 +1276,6 @@ def _center_window(widget):
                 geo.y() + (geo.height() - widget.height()) // 2)
 
 
-class LoginWindow(QWidget):
-    authenticated = pyqtSignal()
-
-    def __init__(self):
-        super().__init__()
-        self.setObjectName("loginRoot")
-        self.setWindowTitle("Apex — Sign in")
-        self.setFixedSize(520, 660)
-        if os.path.exists(ICON_PATH):
-            self.setWindowIcon(QIcon(ICON_PATH))
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(40, 34, 40, 24)
-        layout.setSpacing(8)
-
-        logo_row = QHBoxLayout()
-        logo_row.addStretch(1)
-        logo = QLabel("♞")
-        logo.setObjectName("loginLogo")
-        logo.setFixedSize(72, 72)
-        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo_row.addWidget(logo)
-        logo_row.addStretch(1)
-        layout.addLayout(logo_row)
-
-        brand = QLabel("APEX")
-        brand.setObjectName("loginBrand")
-        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(brand)
-        tagline = QLabel("iPhone chess coach")
-        tagline.setObjectName("loginTagline")
-        tagline.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(tagline)
-        layout.addSpacing(12)
-
-        card = QFrame()
-        card.setObjectName("loginCard")
-        cl = QVBoxLayout(card)
-        cl.setContentsMargins(28, 24, 28, 22)
-        cl.setSpacing(8)
-
-        heading = QLabel("Sign in to Apex")
-        heading.setObjectName("loginHeading")
-        cl.addWidget(heading)
-        desc = QLabel(
-            "Unlock live AirPlay mirroring, Stockfish 19 analysis, and "
-            "Maia-3 human-like coaching.")
-        desc.setObjectName("loginDesc")
-        desc.setWordWrap(True)
-        cl.addWidget(desc)
-        cl.addSpacing(4)
-
-        user_lbl = QLabel("USERNAME")
-        user_lbl.setObjectName("fieldLabel")
-        cl.addWidget(user_lbl)
-        self.user_edit = QLineEdit()
-        self.user_edit.setObjectName("loginInput")
-        self.user_edit.setPlaceholderText("Enter username")
-        self.user_edit.setClearButtonEnabled(True)
-        self.user_edit.setMinimumHeight(46)
-        self.user_edit.setMaxLength(64)
-        self.user_edit.returnPressed.connect(self._focus_password)
-        cl.addWidget(self.user_edit)
-
-        pass_lbl = QLabel("PASSWORD")
-        pass_lbl.setObjectName("fieldLabel")
-        cl.addWidget(pass_lbl)
-        self.pass_edit = QLineEdit()
-        self.pass_edit.setObjectName("loginInput")
-        self.pass_edit.setPlaceholderText("Enter password")
-        self.pass_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.pass_edit.setMinimumHeight(46)
-        self.pass_edit.setMaxLength(128)
-        self.pass_edit.returnPressed.connect(self._attempt_login)
-        cl.addWidget(self.pass_edit)
-
-        self.error_label = QLabel("")
-        self.error_label.setObjectName("loginError")
-        self.error_label.setWordWrap(True)
-        self.error_label.setMinimumHeight(18)
-        cl.addWidget(self.error_label)
-        cl.addSpacing(2)
-
-        self.btn_login = QPushButton("Sign in")
-        self.btn_login.setObjectName("loginButton")
-        self.btn_login.setMinimumHeight(48)
-        self.btn_login.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_login.clicked.connect(self._attempt_login)
-        cl.addWidget(self.btn_login)
-        meta = QLabel("AIRPLAY STARTS ONLY AFTER SIGN-IN")
-        meta.setObjectName("loginMeta")
-        meta.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        cl.addWidget(meta)
-
-        layout.addWidget(card)
-        layout.addStretch(1)
-        footer = QLabel("Protected local workspace · Apex")
-        footer.setObjectName("loginFooter")
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(footer)
-
-    def showEvent(self, event):
-        super().showEvent(event)
-        if not getattr(self, "_placed", False):
-            self._placed = True
-            _center_window(self)
-        if not self.user_edit.text().strip():
-            self.user_edit.setFocus()
-        else:
-            self.pass_edit.setFocus()
-
-    def _focus_password(self):
-        if self.user_edit.text().strip():
-            self.error_label.setText("")
-            self.pass_edit.setFocus()
-        else:
-            self.error_label.setText("Enter your username to continue.")
-            self.user_edit.setFocus()
-
-    def _attempt_login(self):
-        username = self.user_edit.text().strip()
-        password = self.pass_edit.text()
-        if verify_credentials(username, password):
-            self.error_label.setText("")
-            self.pass_edit.clear()
-            self.btn_login.setEnabled(False)
-            self.authenticated.emit()
-            return
-        self.error_label.setText(
-            "Incorrect username or password. Check your details and try again.")
-        self.pass_edit.clear()
-        self.pass_edit.setFocus()
-
-
 class LoadingScreen(QWidget):
     finished = pyqtSignal()
 
@@ -1519,7 +1314,7 @@ class LoadingScreen(QWidget):
 
     def _stage_text(self):
         if self.progress < 28:
-            return "Verifying secure session"
+            return "Starting Apex"
         if self.progress < 56:
             return "Booting Stockfish 19"
         if self.progress < 82:
@@ -1577,7 +1372,7 @@ class LoadingScreen(QWidget):
         p.setFont(f)
         p.setPen(QColor("#7f9cae"))
         p.drawText(QRectF(0, 155, w, 22), Qt.AlignmentFlag.AlignCenter,
-                   "Preparing your private chess workspace")
+                   "Preparing your chess workspace")
 
         track = QRectF(64, 207, w - 128, 10)
         p.setPen(QPen(QColor("#213648"), 1))
@@ -1620,7 +1415,7 @@ class LoadingScreen(QWidget):
         p.setFont(f)
         p.setPen(QColor("#4e7084"))
         p.drawText(QRectF(0, 276, w, 18), Qt.AlignmentFlag.AlignCenter,
-                   "AUTHENTICATED · PREPARING AIRPLAY")
+                   "STARTING AIRPLAY")
         p.end()
 
 
@@ -1628,27 +1423,16 @@ class AppFlow(QObject):
     def __init__(self, app):
         super().__init__(app)
         self.app = app
-        self.login = None
         self.loading = None
         self.window = None
 
     def start(self):
-        self.login = LoginWindow()
-        self.login.authenticated.connect(self._on_login)
-        self.login.show()
-
-    def _on_login(self):
-        login = self.login
-        self.login = None
         self.loading = LoadingScreen()
         self.loading.finished.connect(self._on_loaded)
         self.loading.show()
-        if login is not None:
-            login.close()
-            login.deleteLater()
 
     def _on_loaded(self):
-        self.window = Apex(authenticated=True)
+        self.window = Apex()
         self.window.show()
         loading = self.loading
         self.loading = None
@@ -1658,11 +1442,8 @@ class AppFlow(QObject):
 
 
 class Apex(QMainWindow):
-    def __init__(self, authenticated=False):
-        if not authenticated:
-            raise PermissionError("Apex requires sign-in before starting.")
+    def __init__(self):
         super().__init__()
-        self.authenticated = True
         self.setWindowTitle("Apex — iPhone chess coach")
         if os.path.exists(ICON_PATH):
             self.setWindowIcon(QIcon(ICON_PATH))
@@ -2300,8 +2081,6 @@ class Apex(QMainWindow):
         self.preview.set_arrows([])
 
     def _autostart_uxplay(self):
-        if not getattr(self, "authenticated", False):
-            return
         self.start_uxplay(auto=True)
 
     @staticmethod
@@ -2377,10 +2156,6 @@ class Apex(QMainWindow):
         self.uxplay_restart_at = 0.0
 
     def start_uxplay(self, auto=False, reason="start"):
-        if not getattr(self, "authenticated", False):
-            set_pill(self.mirror_pill, "Mirror: locked", "err")
-            self.set_status("Sign in required before starting AirPlay.")
-            return
         self._stop_uxplay()
         exe = find_uxplay_command()
         if not exe:
