@@ -85,6 +85,22 @@ Then launch Apex:
 You can also run `apex` after installation. `install.sh` creates an **Apex**
 desktop entry, an application-menu entry, and `~/.local/bin/apex`.
 
+## Prebuilt packages
+
+Download the latest release from
+[GitHub Releases](https://github.com/apexprojects-ai/Apex/releases/latest):
+
+- `apex_<version>_amd64.deb` — install with
+  `sudo apt install ./apex_<version>_amd64.deb`, then launch `apex` or open
+  **Apex** from the application menu. Dependencies include the required
+  GStreamer/Avahi runtime packages.
+- `Apex-<version>-x86_64.AppImage` — make executable (`chmod +x`) and run.
+  Python, PyQt6, OpenCV and ONNX Runtime are bundled; AirPlay mirroring still
+  requires the GStreamer/Avahi runtime packages listed above.
+- `Apex-<version>-windows-x64.exe` — portable Windows build. The interface and
+  analyzer stack are bundled, but AirPlay mirroring and X11 screen capture are
+  currently Linux-only, so Windows is experimental.
+
 ## Usage
 
 1. Start Apex and wait for the short loading screen to finish. UxPlay/AirPlay
