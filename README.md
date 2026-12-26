@@ -97,9 +97,6 @@ Download the latest release from
 - `Apex-<version>-x86_64.AppImage` — make executable (`chmod +x`) and run.
   Python, PyQt6, OpenCV and ONNX Runtime are bundled; AirPlay mirroring still
   requires the GStreamer/Avahi runtime packages listed above.
-- `Apex-<version>-windows-x64.exe` — portable Windows build. The interface and
-  analyzer stack are bundled, but AirPlay mirroring and X11 screen capture are
-  currently Linux-only, so Windows is experimental.
 
 ## Usage
 
