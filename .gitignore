@@ -7,3 +7,6 @@ config.json
 *.part
 .DS_Store
 Apex-*.zip
+dist-packages/
+build/
+dist/

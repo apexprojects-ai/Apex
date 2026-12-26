@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Apex
+GenericName=Chess Coach
+Comment=Live chess coach for iPhone Screen Mirroring
+Exec=apex
+Icon=apex
+Terminal=false
+Categories=Game;BoardGame;Utility;
+StartupNotify=true
+StartupWMClass=apex
