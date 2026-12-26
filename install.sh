@@ -39,6 +39,11 @@ for pkg in \
   add_pkg "$pkg"
 done
 
+# Optional extra UCI engines (skipped automatically if unavailable in apt).
+for pkg in fairy-stockfish fruit glaurung toga2 gnuchess; do
+  add_pkg "$pkg"
+done
+
 if ((${#PACKAGES[@]})); then
   if have apt-get; then
     available=()

@@ -49,7 +49,19 @@ else:
 CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
 TEMPLATES_PATH = os.path.join(DATA_DIR, "templates.npz")
 ICON_PATH = os.path.join(RESOURCE_HERE, "apex.png")
-STOCKFISH_PATHS = ["/usr/games/stockfish", "/usr/bin/stockfish"]
+EXTRA_ENGINES = [
+    ("Fairy-Stockfish", ("fairy-stockfish",)),
+    ("Fruit", ("fruit",)),
+    ("Glaurung", ("glaurung",)),
+    ("Toga II", ("toga2",)),
+    ("GNU Chess", ("gnuchess",)),
+]
+EXTRA_ENGINE_ARGS = {"GNU Chess": ("--uci",)}
+ENGINE_PILL_NAMES = {
+    "Stockfish 19 (WASM)": "SF 19 WASM",
+    "Stockfish (native)": "Stockfish",
+    "Fairy-Stockfish": "Fairy-SF",
+}
 SF19_DIR = os.path.join(RESOURCE_HERE, "engines", "sf19")
 SF19_JS = os.path.join(SF19_DIR, "stockfish-19-lite-single.js")
 SF19_WASM = os.path.join(SF19_DIR, "stockfish-19-lite-single.wasm")
@@ -139,6 +151,50 @@ def find_sf19_command():
     if not os.path.isfile(SF19_BRIDGE):
         return None
     return [node, SF19_BRIDGE, SF19_JS]
+
+
+def engine_dirs():
+    data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "share")
+    return [
+        os.path.join(RESOURCE_HERE, "engines"),
+        os.path.join(data_home, "apex", "engines"),
+        os.path.join(os.path.expanduser("~"), ".local", "bin"),
+        "/usr/games",
+        "/usr/local/bin",
+        "/usr/bin",
+    ]
+
+
+def find_engine_command(names, args=()):
+    for name in names:
+        found = shutil.which(name)
+        if found and os.path.isfile(found) and os.access(found, os.X_OK):
+            return [found, *args] if args else found
+        for folder in engine_dirs():
+            path = os.path.join(folder, name)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return [path, *args] if args else path
+    return None
+
+
+def find_stockfish_command():
+    return find_engine_command(("stockfish",))
+
+
+def discover_engines():
+    specs = {}
+    native = find_stockfish_command()
+    if native:
+        specs["Stockfish (native)"] = native
+    sf19 = find_sf19_command()
+    if sf19:
+        specs["Stockfish 19 (WASM)"] = sf19
+    for label, names in EXTRA_ENGINES:
+        cmd = find_engine_command(names, EXTRA_ENGINE_ARGS.get(label, ()))
+        if cmd:
+            specs[label] = cmd
+    return specs
 
 
 def find_uxplay_command():
@@ -1480,13 +1536,7 @@ class Apex(QMainWindow):
         self.human_pending_fen = None
         self.history_fens = []
         self.humanizer = None
-        self.engine_specs = {}
-        native_engine = self._find_engine()
-        if native_engine:
-            self.engine_specs["Stockfish (native)"] = native_engine
-        sf19_engine = find_sf19_command()
-        if sf19_engine:
-            self.engine_specs["Stockfish 19 (WASM)"] = sf19_engine
+        self.engine_specs = discover_engines()
         saved_engine = self.cfg.get("engine")
         if saved_engine in self.engine_specs:
             self.engine_label = saved_engine
@@ -1554,22 +1604,12 @@ class Apex(QMainWindow):
             QTimer.singleShot(0, self._place_on_screen)
             QTimer.singleShot(800, self._place_on_screen)
 
-    def _find_engine(self):
-        path = shutil.which("stockfish")
-        if path:
-            return path
-        for p in STOCKFISH_PATHS:
-            if os.path.exists(p):
-                return p
-        return None
-
     def _set_engine_pill(self):
         if not self.engine_path:
             set_pill(self.engine_pill, "Engine: missing", "err")
-        elif self.engine_label == "Stockfish 19 (WASM)":
-            set_pill(self.engine_pill, "Engine: SF 19 WASM", "ok")
-        else:
-            set_pill(self.engine_pill, "Engine: Stockfish", "ok")
+            return
+        short = ENGINE_PILL_NAMES.get(self.engine_label, self.engine_label)
+        set_pill(self.engine_pill, f"Engine: {short}", "ok")
 
     def _save_cfg(self):
         self.cfg["board_rect"] = list(self.board_rect) if self.board_rect else None

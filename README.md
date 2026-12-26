@@ -37,7 +37,7 @@ human-like move ideas with Maia-3.
 | **Live iPhone mirroring** | Bundled UxPlay 1.74 with fixes for timestamp drift, mirror socket cleanup, and RTP sync resets; automatic recovery after short connection drops. |
 | **Board vision** | Automatic board detection, orientation detection, starting-position calibration, and resilient move recognition. |
 | **Move tracking** | Legal move progression, premove-aware handling, guessed-move correction, move history, and manual FEN loading. |
-| **Stockfish analysis** | Stockfish 19 WASM via Node.js with native Stockfish fallback; Turbo, Balanced, and Strong modes; quick reply plus deeper refinement. |
+| **Multi-engine analysis** | Stockfish 19 WASM via Node.js and native Stockfish fallback, plus Fairy-Stockfish, Fruit, Glaurung, Toga II, and GNU Chess when installed; Turbo, Balanced, and Strong modes with quick reply plus deeper refinement. |
 | **Maia-3 coaching** | Optional human-like move suggestions with selectable Elo from 800 to 2400, move probabilities, and WDL statistics. |
 | **Visual coaching overlay** | Glowing gradient move arrows, swept arrowheads, SAN labels, board grid, detection highlight, and live evaluation bar. |
 | **Modern interface** | Dark emerald theme, responsive card layout, turn indicator, engine/board/mirror status pills, and scrollable settings. |
@@ -58,11 +58,14 @@ human-like move ideas with Maia-3.
 - Python 3.10+ (tested with 3.12)
 - Node.js 18+ for the bundled Stockfish 19 WASM; native Stockfish is used as a
   fallback
+- Optional extra UCI engines (Fairy-Stockfish, Fruit, Glaurung, Toga II,
+  GNU Chess) are detected automatically when installed
 - GStreamer runtime libraries and Avahi/mDNS for AirPlay
 - An iPhone on the same local network with Screen Mirroring available
 
 The included `install.sh` installs the Python packages, GStreamer/AirPlay runtime
-packages, Node.js, and desktop shortcuts on Debian/Ubuntu-based systems.
+packages, Node.js, optional extra chess engines, and desktop shortcuts on
+Debian/Ubuntu-based systems.
 
 ## Quick start
 
@@ -99,7 +102,7 @@ desktop entry, an application-menu entry, and `~/.local/bin/apex`.
    - **Auto-analyze after each move** — analyze automatically.
    - **Draw arrows on the mirror** — toggle board arrows.
    - **I play** — choose White or Black.
-   - **Engine** — Stockfish 19 WASM or native Stockfish.
+   - **Engine** — choose Stockfish 19 WASM, native Stockfish, or any detected extra UCI engine.
    - **Analysis** — Turbo, Balanced, or Strong.
    - **Human Elo** — target Maia-3 strength.
    - **Position** — load a FEN, reset to the start position, or analyze manually.
@@ -146,6 +149,8 @@ Apex/
 - UxPlay logs to `/tmp/uxplay.log`.
 - The bundled UxPlay binary lives at `engines/uxplay/uxplay`. Apex prefers it
   over any system `uxplay`.
+- Extra UCI engines are auto-detected from `PATH`, `/usr/games`, and
+  `~/.local/share/apex/engines`.
 - Apex stops stale UxPlay instances before showing the loading screen and keeps
   its own UxPlay child tied to the app lifetime.
 
@@ -156,7 +161,7 @@ Apex/
 ./venv/bin/python test_vision.py
 ```
 
-`test_coach.py` exercises the native and Stockfish 19 analyzers.
+`test_coach.py` exercises the analyzer stack, tracking, and premove handling.
 `test_vision.py` exercises board detection, calibration, and move recognition.
 
 ## Troubleshooting
@@ -172,6 +177,8 @@ Apex/
   starting position and press **Calibrate at start**.
 - **Stockfish 19 WASM is unavailable:** install Node.js or install native
   Stockfish; Apex falls back to `/usr/games/stockfish` or `/usr/bin/stockfish`.
+- **Extra engines are missing:** run `./install.sh` or install them with apt:
+  `sudo apt install fairy-stockfish fruit glaurung toga2 gnuchess`.
 - **Maia-3 fails to start:** the first use needs network access to download the
   model; check the cache path and `APEX_MAIA3_MODEL`.
 

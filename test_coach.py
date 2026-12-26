@@ -153,6 +153,27 @@ def test_analyzers():
         label = "sf19" if isinstance(cmd, list) else os.path.basename(cmd)
         print(f"analyzer {label}: PASS")
 
+    extras = [
+        (label, cmd) for label, cmd in apex.discover_engines().items()
+        if label not in ("Stockfish (native)", "Stockfish 19 (WASM)")
+    ]
+    for idx, (label, cmd) in enumerate(extras):
+        got = []
+        a = apex.Analyzer(cmd)
+        a.resultReady.connect(got.append)
+        a.request(tactics_fen, 10 + idx, 1, 0.15, 0.0)
+        deadline = time.time() + 8
+        while time.time() < deadline and not any(
+                r.get("moves") or r.get("error") for r in got):
+            app.processEvents()
+            time.sleep(0.03)
+        a.stop()
+        a.thread.join(timeout=2)
+        errors = [r for r in got if r.get("error")]
+        results = [r for r in got if r.get("moves")]
+        assert results and not errors, (label, got)
+        print(f"analyzer {label}: PASS")
+
 
 if __name__ == "__main__":
     test_helpers()
