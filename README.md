@@ -1,9 +1,19 @@
-# Apex — iPhone Chess Coach
+<p align="center">
+  <img src="docs/logo.png" width="170" alt="Apex logo">
+</p>
 
-![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e)
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
-![PyQt6](https://img.shields.io/badge/UI-PyQt6-41CD52)
-![Platform: Linux X11](https://img.shields.io/badge/platform-Linux%20X11-38bdf8)
+<h1 align="center">Apex — iPhone Chess Coach</h1>
+
+<p align="center">
+  <strong>Live iPhone chess coach for Linux: AirPlay mirroring, Stockfish 19 analysis, Maia-3 human moves, and polished board arrows.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e" alt="License: GPL-3.0-or-later">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/UI-PyQt6-41CD52" alt="PyQt6">
+  <img src="https://img.shields.io/badge/platform-Linux%20X11-38bdf8" alt="Platform: Linux X11">
+</p>
 
 Apex turns an iPhone chess game mirrored to a Linux desktop into a live chess
 coach. It captures the mirrored board, recognizes the position, tracks moves,
@@ -136,7 +146,7 @@ Apex/
 │   └── sf19/                   Stockfish 19 WASM, bridge script, and wrapper assets
 ├── patches/                    Local UxPlay source fixes
 ├── third_party/                UxPlay corresponding source snapshot and third-party licenses
-├── docs/screenshots/           README screenshots
+├── docs/                       Logo and README screenshots
 ├── templates.npz               Default piece recognition templates
 ├── test_coach.py               Analyzer and coaching tests
 ├── test_vision.py              Board vision and recognition tests
@@ -194,6 +204,13 @@ in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). UxPlay's source snapshot fo
 the bundled binary is included in
 `third_party/uxplay/uxplay-026f9ba.tar.gz`, with local changes in
 `patches/uxplay-local-fixes.patch`.
+
+## Contributors
+
+| Contributor | Role |
+| --- | --- |
+| [apexprojects-ai](https://github.com/apexprojects-ai) | Creator, maintainer, and project owner |
+| [DeepSeek](https://github.com/deepseek-ai) | AI development contributor — implementation, UI/UX polish, testing, and documentation |
 
 ## Acknowledgements
 
